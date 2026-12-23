@@ -3,6 +3,7 @@
 *{box-sizing:border-box}body{background:#f8f6ed;color:#213f34;font:16px/1.5 system-ui;margin:auto;padding:4vw;max-width:1160px}header,section,form,article{border-radius:22px;padding:clamp(18px,3vw,32px)}header{background:#164c40;color:#fff9e9;display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}svg{width:30%;max-width:210px}h1,h2,h3{font-family:Georgia;margin:0;line-height:1.2}h1{font-size:clamp(30px,5vw,58px);letter-spacing:-1px}h2{font-size:27px}h3{font-size:22px}small{letter-spacing:3px;color:#ffcd78;font-weight:bold;font-size:11px}header p{margin-bottom:0}main{display:grid;grid-template-columns:39% 1fr;gap:22px;align-items:start}section,form{background:white;border:1px solid #e3e3d8;min-width:0}label,.label{display:block;font-weight:600;font-size:14px;margin:16px 0 5px}input,textarea,select,button{font:inherit;color:inherit;border:1px solid #ced7cf;background:white;border-radius:10px;padding:10px;width:100%;min-width:0}button{cursor:pointer;width:auto;font-weight:600}button:hover{background:#f5efdc}#save{background:#ba4527;color:white;width:100%;border:none;margin-top:14px;padding:13px}#save:hover{background:#95361e}#stars{display:flex}#stars button{padding:0;width:20%;font-size:36px;line-height:1.3;border:0;color:#cdd5cf}#stars .on,.gold{color:#e9970f}textarea{resize:vertical;display:block}#search{margin:20px 0 8px}article{border-top:1px solid #dde4dc;border-radius:0;padding:20px 0;overflow-wrap:anywhere}article p{white-space:pre-wrap;margin:8px 0}article button,footer button,#cancel{font-size:14px;margin:6px 6px 0 0;padding:6px 12px}time,footer,#score{font-size:14px;color:#566e65}.gold{float:right;letter-spacing:2px}footer{text-align:center;margin:22px auto}.empty{text-align:center;padding:55px 0;color:#587066}.empty b{display:block;font: bold 22px Georgia;margin:12px}#warning{color:#aa301c}@media(max-width:750px){main{display:block}form{margin-bottom:16px}header p{font-size:14px}svg{width:26%}small{letter-spacing:1px}}
 .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.filters label{min-width:0}.filters input,.filters select{margin-top:5px;font-weight:400;font-size:16px}#search{margin:5px 0 0}#clear{font-size:14px;margin:12px 0}#count{font-size:14px;margin-right:10px}.return{font-size:14px;font-weight:600;background:#edf4eb;padding:4px 10px;border-radius:8px;width:fit-content;margin:8px 0}@media(max-width:450px){.filters{grid-template-columns:1fr}}
 #landing{margin-bottom:16px}#landing[hidden],#connect[hidden],#landConnect[hidden]{display:none}#landing button,footer button{min-height:44px;margin:8px 4px 0 0}
+#preview,article img{display:block;max-width:100%;max-height:260px;border-radius:12px;margin:8px 0}#preview[hidden],#dropPhoto[hidden]{display:none}#items button{font-size:14px;margin:6px 6px 0 0}
 #saved{min-height:22px;text-align:center;font-weight:600}
 @media(max-width:750px){body{padding:calc(10px + env(safe-area-inset-top)) 10px calc(20px + env(safe-area-inset-bottom))}header,section,form{padding:16px}input,select,textarea,button{font-size:16px;min-height:46px}input[type=date]{display:block}article button{min-width:96px;min-height:44px}svg{display:none}footer button{display:block;width:100%;margin:8px 0 0}#stars button{min-height:52px;font-size:40px}}
 </style>
@@ -17,6 +18,10 @@
 <label for=area>Location</label><input id=area required pattern=".*\S.*" placeholder="e.g. Damansara Uptown, PJ">
 <div class=label>Star rating</div><div id=stars role=group aria-label="Star rating"></div><div id=score aria-live=polite></div>
 <label for=again>Worth returning?</label><select id=again><option value="">Not recorded</option><option>Yes</option><option>Maybe</option><option>No</option></select><label for=notes>Remarks (optional)</label><textarea id=notes rows=3 placeholder="What did you order? Would you go back?"></textarea>
+<label for=photo>Photo of your meal (preview only, not saved)</label><input type=file id=photo accept="image/*" capture=environment>
+<img id=preview alt="Your meal" hidden><button type=button id=dropPhoto hidden>Remove photo</button>
+<label for=food>What's in the meal? (add each item)</label><select id=food></select><div id=items></div>
+<label for=kcal>Estimated calories (kcal)</label><input type=number id=kcal min=0 step=1 inputmode=numeric placeholder="Add items, or type your own">
 <button id=save>Save meal</button><button id=cancel type=button hidden>Cancel edit</button></form>
 <section><h2>Meal history</h2><div class=filters>
 <label>Shop name<input type=search id=shop placeholder="Name keywords"></label>
@@ -29,8 +34,13 @@
 <div id=saved role=status></div><button id=connect>Connect folder</button><button id=backup>Save Data</button><button id=restore>Load Data</button><input hidden type=file accept=".json" id=file></footer>
 <script>
 const $=id=>document.getElementById(id),key='mealJournal.v1'
-let meals=[],rating=0,editing=null
-try{meals=JSON.parse(localStorage.getItem(key)||'[]')}catch{$('warning').textContent='Storage unavailable. Open the downloaded file in a regular browser window.'}
+let meals=[],rating=0,editing=null,photo='',items=[]
+const FOODS={'Nasi lemak, basic':400,'Fried chicken, 1 piece':290,'Nasi goreng':640,'Chicken rice':600,'Mee goreng mamak':660,'Char kway teow':740,'Curry laksa':590,'Wantan mee':400,'White rice, 1 plate':260,'Vegetables, 1 portion':100,'Fish, 1 portion':200,'Roti canai, 1 piece':300,'Tosai, 1 piece':170,'Chapati, 1 piece':200,'Satay, 1 stick':40,'Half-boiled eggs, 2':140,'Kaya toast set':300,'Teh tarik':180,'Kopi O':80,'Plain water':0}
+function showFood(){
+$('preview').hidden=$('dropPhoto').hidden=!photo;if(photo)$('preview').src=photo
+$('items').replaceChildren(...items.map((n,i)=>{let b=document.createElement('button');b.type='button';b.textContent=n+' ✕';b.onclick=()=>{items.splice(i,1);total()};return b}))}
+function total(){$('kcal').value=items.length?items.reduce((t,n)=>t+(FOODS[n]||0),0):'';showFood()}
+try{meals=JSON.parse(localStorage.getItem(key)||'[]');meals.forEach(m=>delete m.photo)}catch{$('warning').textContent='Storage unavailable. Open the downloaded file in a regular browser window.'}
 function rate(n){
 rating=n
 Array.from($('stars').children).forEach((b,i)=>{b.classList.toggle('on',i<n);b.setAttribute('aria-pressed',i+1===n)})
@@ -39,14 +49,14 @@ $('score').textContent=['Choose 1 to 5 stars','1 · Poor','2 · Fair','3 · Good
 for(let i=1;i<=5;i++){
 let b=document.createElement('button');b.type='button';b.textContent='★';b.setAttribute('aria-label',i+' star'+(i===1?'':'s'));b.onclick=()=>rate(i);$('stars').append(b)}
 function reset(){
-editing=null;$('entry').reset();let d=new Date();$('day').value=new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);rate(0);$('heading').textContent='Rate a meal';$('save').textContent='Save meal';$('cancel').hidden=true}
+editing=null;$('entry').reset();photo='';items=[];showFood();let d=new Date();$('day').value=new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);rate(0);$('heading').textContent='Rate a meal';$('save').textContent='Save meal';$('cancel').hidden=true}
 $('cancel').onclick=reset
 function commit(data){
 try{localStorage.setItem(key,JSON.stringify(data))}catch{alert('Could not save. Check browser storage permissions and available space.');return false}
 meals=data;clearFilters();$('landing').hidden=true;$('saved').textContent='Saved';setTimeout(()=>$('saved').textContent='',1800);writeFolder();return true}
 $('entry').onsubmit=e=>{
 e.preventDefault();if(!rating){$('stars').firstChild.focus();$('score').textContent='Please choose a star rating.';return}
-let m={day:$('day').value,place:$('place').value.trim(),area:$('area').value.trim(),rating,again:$('again').value,notes:$('notes').value.trim()}
+let m={day:$('day').value,place:$('place').value.trim(),area:$('area').value.trim(),rating,again:$('again').value,notes:$('notes').value.trim(),items:[...items],kcal:$('kcal').value===''?null:Number($('kcal').value)}
 if(commit(editing?meals.map(x=>x===editing?m:x):[m,...meals])){reset();$('list').parentElement.scrollIntoView({block:'nearest'})}}
 function draw(){
 let n=meals.length
@@ -60,8 +70,8 @@ let a=document.createElement('article')
 function add(tag,t){let el=document.createElement(tag);el.textContent=t;a.append(el);return el}
 add('span','★'.repeat(m.rating)+'☆'.repeat(5-m.rating)).className='gold'
 add('time',new Date(m.day+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))
-add('h3',m.place);add('div',m.area);add('div','Worth returning? '+(m.again||'Not recorded')).className='return';if(m.notes)add('p',m.notes)
-add('button','Edit').onclick=()=>{editing=m;for(let k of ['day','place','area','notes'])$(k).value=m[k];$('again').value=m.again||'';rate(m.rating);$('heading').textContent='Edit meal';$('save').textContent='Save changes';$('cancel').hidden=false;$('entry').scrollIntoView();$('place').focus()}
+add('h3',m.place);if(typeof m.kcal==='number')add('div','About '+m.kcal+' kcal'+(Array.isArray(m.items)&&m.items.length?' ('+m.items.join(', ')+')':''));add('div',m.area);add('div','Worth returning? '+(m.again||'Not recorded')).className='return';if(m.notes)add('p',m.notes)
+add('button','Edit').onclick=()=>{editing=m;for(let k of ['day','place','area','notes'])$(k).value=m[k];$('again').value=m.again||'';photo='';items=[...(m.items||[])];$('kcal').value=m.kcal??'';showFood();rate(m.rating);$('heading').textContent='Edit meal';$('save').textContent='Save changes';$('cancel').hidden=false;$('entry').scrollIntoView();$('place').focus()}
 add('button','Delete').onclick=()=>{if(confirm('Delete this meal at '+m.place+'?')&&commit(meals.filter(x=>x!==m))&&editing===m)reset()}
 list.append(a)}
 if(!list.children.length)list.innerHTML=n?'<div class=empty>No matching meals.</div>':'<div class=empty><span style="color:#d89118;font-size:26px">☆ ☆ ☆ ☆ ☆</span><b>No meals yet</b>Save your first rating to see it here.</div>'
@@ -96,5 +106,13 @@ if(!window.showDirectoryPicker)$('connect').hidden=$('landConnect').hidden=true
 $('landLoad').onclick=()=>$('file').click()
 $('fresh').onclick=()=>$('landing').hidden=true
 $('landing').hidden=meals.length>0
+$('food').append(new Option('Choose a food',''),...Object.entries(FOODS).map(([n,c])=>new Option(n+' · '+c+' kcal',n)))
+$('food').onchange=e=>{if(e.target.value){items.push(e.target.value);e.target.value='';total()}}
+$('dropPhoto').onclick=()=>{photo='';$('photo').value='';showFood()}
+$('photo').onchange=async e=>{
+let file=e.target.files[0];if(!file)return
+try{let img=await createImageBitmap(file),k=Math.min(1,640/Math.max(img.width,img.height)),c=document.createElement('canvas')
+c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.6);showFood()
+}catch{alert('That photo could not be read.')}}
 reset();draw()
 </script></html>
