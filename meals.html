@@ -1,0 +1,100 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>My Meal Journal</title>
+<style>
+*{box-sizing:border-box}body{background:#f8f6ed;color:#213f34;font:16px/1.5 system-ui;margin:auto;padding:4vw;max-width:1160px}header,section,form,article{border-radius:22px;padding:clamp(18px,3vw,32px)}header{background:#164c40;color:#fff9e9;display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}svg{width:30%;max-width:210px}h1,h2,h3{font-family:Georgia;margin:0;line-height:1.2}h1{font-size:clamp(30px,5vw,58px);letter-spacing:-1px}h2{font-size:27px}h3{font-size:22px}small{letter-spacing:3px;color:#ffcd78;font-weight:bold;font-size:11px}header p{margin-bottom:0}main{display:grid;grid-template-columns:39% 1fr;gap:22px;align-items:start}section,form{background:white;border:1px solid #e3e3d8;min-width:0}label,.label{display:block;font-weight:600;font-size:14px;margin:16px 0 5px}input,textarea,select,button{font:inherit;color:inherit;border:1px solid #ced7cf;background:white;border-radius:10px;padding:10px;width:100%;min-width:0}button{cursor:pointer;width:auto;font-weight:600}button:hover{background:#f5efdc}#save{background:#ba4527;color:white;width:100%;border:none;margin-top:14px;padding:13px}#save:hover{background:#95361e}#stars{display:flex}#stars button{padding:0;width:20%;font-size:36px;line-height:1.3;border:0;color:#cdd5cf}#stars .on,.gold{color:#e9970f}textarea{resize:vertical;display:block}#search{margin:20px 0 8px}article{border-top:1px solid #dde4dc;border-radius:0;padding:20px 0;overflow-wrap:anywhere}article p{white-space:pre-wrap;margin:8px 0}article button,footer button,#cancel{font-size:14px;margin:6px 6px 0 0;padding:6px 12px}time,footer,#score{font-size:14px;color:#566e65}.gold{float:right;letter-spacing:2px}footer{text-align:center;margin:22px auto}.empty{text-align:center;padding:55px 0;color:#587066}.empty b{display:block;font: bold 22px Georgia;margin:12px}#warning{color:#aa301c}@media(max-width:750px){main{display:block}form{margin-bottom:16px}header p{font-size:14px}svg{width:26%}small{letter-spacing:1px}}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.filters label{min-width:0}.filters input,.filters select{margin-top:5px;font-weight:400;font-size:16px}#search{margin:5px 0 0}#clear{font-size:14px;margin:12px 0}#count{font-size:14px;margin-right:10px}.return{font-size:14px;font-weight:600;background:#edf4eb;padding:4px 10px;border-radius:8px;width:fit-content;margin:8px 0}@media(max-width:450px){.filters{grid-template-columns:1fr}}
+#landing{margin-bottom:16px}#landing[hidden],#connect[hidden],#landConnect[hidden]{display:none}#landing button,footer button{min-height:44px;margin:8px 4px 0 0}
+#saved{min-height:22px;text-align:center;font-weight:600}
+@media(max-width:750px){body{padding:calc(10px + env(safe-area-inset-top)) 10px calc(20px + env(safe-area-inset-bottom))}header,section,form{padding:16px}input,select,textarea,button{font-size:16px;min-height:46px}input[type=date]{display:block}article button{min-width:96px;min-height:44px}svg{display:none}footer button{display:block;width:100%;margin:8px 0 0}#stars button{min-height:52px;font-size:40px}}
+</style>
+<header><div><small>PERSONAL FOOD DIARY</small><h1>My Meal Journal</h1><p id=stats></p></div>
+<svg viewBox="0 0 210 128" aria-hidden="true"><g fill="none" stroke="#ffce78" stroke-width="4" stroke-linecap="round"><path d="M14 110V48M4 15V37Q14 58 24 37V15M14 15V40M194 110V15Q177 30 181 62H194"/><circle cx="103" cy="64" r="60" fill="#fffae8"/><circle cx="103" cy="64" r="49" stroke-width="1"/></g><g transform="rotate(-24 103 64)"><rect x="68" y="42" width="72" height="49" rx="14" fill="#ba4527"/><rect x="72" y="46" width="64" height="41" rx="12" fill="#efaa55"/><path fill="white" d="M78 63Q82 43 101 51C125 41 144 69 122 78Q105 87 99 80Q71 86 78 63"/><circle cx="104" cy="65" r="13" fill="#ffbb21"/></g><path fill="#528355" d="M106 37Q78 39 83 21Q103 21 106 37M108 37Q109 18 127 24Q125 37 108 37"/></svg></header>
+<div id=warning role=alert></div>
+<section id=landing hidden><h2>Welcome</h2><p>Load your saved journal to carry on, or start fresh.</p>
+<button type=button id=landConnect>Connect folder &amp; load</button><button type=button id=landLoad>Load a saved file</button><button type=button id=fresh>Start fresh</button></section>
+<main><form id=entry><h2 id=heading>Rate a meal</h2>
+<label for=day>Date</label><input type=date id=day required>
+<label for=place>Restaurant name</label><input id=place required pattern=".*\S.*" placeholder="e.g. Village Park Restaurant">
+<label for=area>Location</label><input id=area required pattern=".*\S.*" placeholder="e.g. Damansara Uptown, PJ">
+<div class=label>Star rating</div><div id=stars role=group aria-label="Star rating"></div><div id=score aria-live=polite></div>
+<label for=again>Worth returning?</label><select id=again><option value="">Not recorded</option><option>Yes</option><option>Maybe</option><option>No</option></select><label for=notes>Remarks (optional)</label><textarea id=notes rows=3 placeholder="What did you order? Would you go back?"></textarea>
+<button id=save>Save meal</button><button id=cancel type=button hidden>Cancel edit</button></form>
+<section><h2>Meal history</h2><div class=filters>
+<label>Shop name<input type=search id=shop placeholder="Name keywords"></label>
+<label>Location<input type=search id=loc placeholder="Area or town"></label>
+<label>Star rating<select id=ratingFilter><option value="">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></label>
+<label>Worth returning?<select id=returnFilter><option value="">All answers</option><option>Yes</option><option>Maybe</option><option>No</option><option>Not recorded</option></select></label></div>
+<label for=search>Search all keywords</label><input type=search id=search placeholder="Shop, location or remarks">
+<span id=count aria-live=polite></span><button id=clear>Clear filters</button><div id=list></div></section></main>
+<footer>Saved in this browser only. Back up before clearing browser data or changing devices.<br>
+<div id=saved role=status></div><button id=connect>Connect folder</button><button id=backup>Save Data</button><button id=restore>Load Data</button><input hidden type=file accept=".json" id=file></footer>
+<script>
+const $=id=>document.getElementById(id),key='mealJournal.v1'
+let meals=[],rating=0,editing=null
+try{meals=JSON.parse(localStorage.getItem(key)||'[]')}catch{$('warning').textContent='Storage unavailable. Open the downloaded file in a regular browser window.'}
+function rate(n){
+rating=n
+Array.from($('stars').children).forEach((b,i)=>{b.classList.toggle('on',i<n);b.setAttribute('aria-pressed',i+1===n)})
+$('score').textContent=['Choose 1 to 5 stars','1 · Poor','2 · Fair','3 · Good','4 · Very good','5 · Excellent'][n]
+}
+for(let i=1;i<=5;i++){
+let b=document.createElement('button');b.type='button';b.textContent='★';b.setAttribute('aria-label',i+' star'+(i===1?'':'s'));b.onclick=()=>rate(i);$('stars').append(b)}
+function reset(){
+editing=null;$('entry').reset();let d=new Date();$('day').value=new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);rate(0);$('heading').textContent='Rate a meal';$('save').textContent='Save meal';$('cancel').hidden=true}
+$('cancel').onclick=reset
+function commit(data){
+try{localStorage.setItem(key,JSON.stringify(data))}catch{alert('Could not save. Check browser storage permissions and available space.');return false}
+meals=data;clearFilters();$('landing').hidden=true;$('saved').textContent='Saved';setTimeout(()=>$('saved').textContent='',1800);writeFolder();return true}
+$('entry').onsubmit=e=>{
+e.preventDefault();if(!rating){$('stars').firstChild.focus();$('score').textContent='Please choose a star rating.';return}
+let m={day:$('day').value,place:$('place').value.trim(),area:$('area').value.trim(),rating,again:$('again').value,notes:$('notes').value.trim()}
+if(commit(editing?meals.map(x=>x===editing?m:x):[m,...meals])){reset();$('list').parentElement.scrollIntoView({block:'nearest'})}}
+function draw(){
+let n=meals.length
+$('stats').textContent=n?n+' meal'+(n===1?'':'s')+' logged  ·  '+(meals.reduce((a,x)=>a+x.rating,0)/n).toFixed(1)+' ★ average':'Keep track of places worth revisiting.'
+let list=$('list');list.replaceChildren()
+const matches=(text,id)=>$(id).value.trim().toLowerCase().split(/\s+/).every(word=>text.toLowerCase().includes(word))
+const results=meals.filter(m=>matches(m.place,'shop')&&matches(m.area,'loc')&&matches([m.place,m.area,m.notes].join(' '),'search')&&(!$('ratingFilter').value||m.rating===Number($('ratingFilter').value))&&(!$('returnFilter').value||(m.again||'Not recorded')===$('returnFilter').value))
+$('count').textContent=results.length+' of '+n+' meals'
+for(let m of results.sort((a,b)=>b.day.localeCompare(a.day))){
+let a=document.createElement('article')
+function add(tag,t){let el=document.createElement(tag);el.textContent=t;a.append(el);return el}
+add('span','★'.repeat(m.rating)+'☆'.repeat(5-m.rating)).className='gold'
+add('time',new Date(m.day+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))
+add('h3',m.place);add('div',m.area);add('div','Worth returning? '+(m.again||'Not recorded')).className='return';if(m.notes)add('p',m.notes)
+add('button','Edit').onclick=()=>{editing=m;for(let k of ['day','place','area','notes'])$(k).value=m[k];$('again').value=m.again||'';rate(m.rating);$('heading').textContent='Edit meal';$('save').textContent='Save changes';$('cancel').hidden=false;$('entry').scrollIntoView();$('place').focus()}
+add('button','Delete').onclick=()=>{if(confirm('Delete this meal at '+m.place+'?')&&commit(meals.filter(x=>x!==m))&&editing===m)reset()}
+list.append(a)}
+if(!list.children.length)list.innerHTML=n?'<div class=empty>No matching meals.</div>':'<div class=empty><span style="color:#d89118;font-size:26px">☆ ☆ ☆ ☆ ☆</span><b>No meals yet</b>Save your first rating to see it here.</div>'
+$('backup').disabled=!n}
+const filters=['shop','loc','ratingFilter','returnFilter','search']
+function clearFilters(){for(let k of filters)$(k).value='';draw()}
+$('clear').onclick=clearFilters
+for(let k of filters)$(k).oninput=draw
+$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(meals)],{type:'application/json'}));a.download='MealJournal-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('restore').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+let f=e.target.files[0];if(!f)return;e.target.value=''
+try{load(await f.text())}catch{alert('Invalid meal journal backup.')}}
+function load(text){
+let data=JSON.parse(text)
+if(!Array.isArray(data)||!data.length||!data.every(m=>['place','area','notes','day'].every(k=>typeof m[k]==='string')&&(m.again===undefined||['','Yes','Maybe','No'].includes(m.again))&&m.place.trim()&&m.area.trim()&&/^\d{4}-\d\d-\d\d$/.test(m.day)&&isFinite(Date.parse(m.day))&&[1,2,3,4,5].includes(m.rating)))throw Error()
+if(!meals.length||confirm('Replace all '+meals.length+' current entries with '+data.length+' meals from this backup?'))if(commit(data))reset()}
+let dir=null
+const FILE='meal-journal-data.json'
+async function writeFolder(){
+if(!dir)return
+try{let w=await(await dir.getFileHandle(FILE,{create:true})).createWritable();await w.write(JSON.stringify(meals));await w.close()}
+catch{$('warning').textContent='Could not save to the folder. Connect it again, or tap Save Data.'}}
+async function connect(){
+try{dir=await showDirectoryPicker({mode:'readwrite'})}catch{return}
+$('connect').textContent='Folder connected'
+let text
+try{text=await(await(await dir.getFileHandle(FILE)).getFile()).text()}catch{writeFolder();return}
+try{load(text)}catch{dir=null;$('connect').textContent='Connect folder';alert('The journal file in that folder could not be read.')}}
+$('connect').onclick=$('landConnect').onclick=connect
+if(!window.showDirectoryPicker)$('connect').hidden=$('landConnect').hidden=true
+$('landLoad').onclick=()=>$('file').click()
+$('fresh').onclick=()=>$('landing').hidden=true
+$('landing').hidden=meals.length>0
+reset();draw()
+</script></html>
