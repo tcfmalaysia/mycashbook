@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cashbook</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+  :root{
+    --paper: #F7F2E7;
+    --paper-card: #FFFDF8;
+    --ink: #24303D;
+    --ink-soft: #5B6472;
+    --rule: #D8CFB8;
+    --rule-strong: #B7AC8E;
+    --red: #8C2F2F;
+    --green: #3F6B4A;
+    --gold: #A9822C;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--rule) 1px, transparent 1px);
+    background-size: 100% 2.1em;
+    color:var(--ink);
+    font-family: Georgia, 'Times New Roman', serif;
+    padding: 2.5em 1.5em 4em;
+  }
+  .wrap{max-width: 860px; margin: 0 auto;}
+  header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom: 3px double var(--rule-strong);
+    padding-bottom: 0.6em;
+    margin-bottom: 1.4em;
+    flex-wrap: wrap;
+    gap: 0.8em;
+  }
+  h1{
+    font-size: 2em;
+    margin:0;
+    letter-spacing: 0.02em;
+    font-weight: normal;
+    font-variant: small-caps;
+  }
+  h1 span{color:var(--gold);}
+  .month-nav{
+    display:flex; align-items:center; gap:0.6em;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+  }
+  .month-nav button{
+    background:none; border:1px solid var(--rule-strong); color:var(--ink);
+    width:2em;height:2em; border-radius:50%; cursor:pointer; font-size:1em;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .month-nav button:hover{background:var(--rule);}
+  .month-label{font-size:1.05em; min-width:9em; text-align:center; letter-spacing:0.04em;}
+  #jumpMonth{
+    background:var(--paper-card); border:1px solid var(--rule-strong); color:var(--ink-soft);
+    border-radius:3px; padding:0.3em 0.4em; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size:0.75em; cursor:pointer;
+  }
+  #jumpMonth:hover{color:var(--ink); border-color:var(--ink-soft);}
+  .manage-btn{
+    background:var(--paper-card); border:1px solid var(--rule-strong); color:var(--ink-soft);
+    padding:0.5em 0.9em; border-radius:3px; cursor:pointer;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size:0.78em;
+    letter-spacing:0.06em; text-transform:uppercase;
+  }
+  .manage-btn:hover{color:var(--ink); border-color:var(--ink-soft);}
+  .header-actions{display:flex; gap:0.6em; flex-wrap:wrap;}
+  .folder-status{
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size:0.75em; color:var(--ink-soft);
+    text-align:right; margin: 0.3em 0 1.2em; letter-spacing:0.02em;
+  }
+  .manage-btn.connected{border-color:var(--green); color:var(--green);}
+
+  table{width:100%; border-collapse:collapse; font-size:0.95em;}
+  thead th{
+    text-align:left; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size:0.72em; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-soft);
+    border-bottom: 1px solid var(--rule-strong); padding: 0.4em 0.5em;
+  }
+  thead th.num{text-align:right;}
+  tbody td{padding: 0.45em 0.5em; border-bottom:1px solid var(--rule); vertical-align:top;}
+  tbody tr.entry-row:hover{background: rgba(169,130,44,0.06);}
+  td.date{font-family: ui-monospace, Menlo, Consolas, monospace; white-space:nowrap; color:var(--ink-soft); font-size:0.85em;}
+  td.ref{color:var(--ink-soft); font-size:0.85em; font-style:italic;}
+  td.amt{text-align:right; font-family: ui-monospace, Menlo, Consolas, monospace; color:var(--red); white-space:nowrap; min-width:7em;}
+  td.cat{color:var(--ink-soft); font-size:0.85em;}
+  td.del{text-align:center; width:4.4em;}
+  .row-actions{display:flex; gap:0.3em; justify-content:center;}
+  .del-btn, .edit-btn{
+    background:none;border:none;color:var(--rule-strong);cursor:pointer;font-size:1em;
+    visibility:hidden;
+  }
+  tr.entry-row:hover .del-btn, tr.entry-row:hover .edit-btn{visibility:visible;}
+  .del-btn:hover{color:var(--red);}
+  .edit-btn:hover{color:var(--gold);}
+  .edit-btn{font-size:0.85em;}
+
+  tr.edit-row td{background: rgba(169,130,44,0.06); padding:0.4em 0.4em;}
+  tr.edit-row input, tr.edit-row select{
+    width:100%; padding:0.3em 0.35em; border:1px solid var(--rule-strong); border-radius:2px;
+    background:var(--paper-card); color:var(--ink); font-family:inherit; font-size:0.92em;
+  }
+  .edit-actions{display:flex; gap:0.3em; flex-wrap:wrap;}
+  .save-btn, .cancel-btn{
+    border:none; border-radius:2px; padding:0.35em 0.55em; cursor:pointer;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size:0.75em;
+  }
+  .save-btn{background:var(--ink); color:var(--paper-card);}
+  .save-btn:hover{background:var(--green);}
+  .cancel-btn{background:none; border:1px solid var(--rule-strong); color:var(--ink-soft);}
+  .cancel-btn:hover{color:var(--ink);}
+
+  tfoot td{
+    padding: 0.6em 0.5em 0.3em;
+    border-top: 3px double var(--rule-strong);
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-weight:bold;
+  }
+  tfoot td.amt{text-align:right; color:var(--red);}
+
+  .add-row td{padding: 0.6em 0.5em; background: rgba(169,130,44,0.04);}
+  .add-row input, .add-row select{
+    width:100%; padding:0.35em 0.4em; border:1px solid var(--rule-strong); border-radius:2px;
+    background:var(--paper-card); color:var(--ink); font-family:inherit; font-size:0.95em;
+  }
+  .add-row input[type=date], .add-row input[type=number]{font-family: ui-monospace, Menlo, Consolas, monospace;}
+  .add-btn{
+    background:var(--ink); color:var(--paper-card); border:none; border-radius:2px;
+    padding:0.45em 0.8em; cursor:pointer; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size:0.85em; width:100%;
+  }
+  .add-btn:hover{background:var(--red);}
+
+  .empty{padding: 1.5em 0.5em; color:var(--ink-soft); font-style:italic; text-align:center;}
+
+  .summary{
+    margin-top: 2em; background:var(--paper-card); border:1px solid var(--rule);
+    border-radius:4px; padding:1.2em 1.4em;
+  }
+  .summary h2{
+    font-size:0.75em; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-soft);
+    font-family: ui-monospace, Menlo, Consolas, monospace; margin:0 0 0.9em;
+    border-bottom:1px solid var(--rule); padding-bottom:0.5em;
+  }
+  .bar-row{display:flex; align-items:center; gap:0.7em; margin-bottom:0.55em; font-size:0.88em;}
+  .bar-label{width:8.5em; flex-shrink:0; color:var(--ink-soft); font-size:0.82em;}
+  .bar-track{flex:1; background:var(--rule); height:0.7em; border-radius:2px; overflow:hidden;}
+  .bar-fill{height:100%; background:var(--gold);}
+  .bar-amt{width:6.5em; text-align:right; font-family: ui-monospace, Menlo, Consolas, monospace; flex-shrink:0;}
+
+  /* modal */
+  .overlay{
+    display:none; position:fixed; inset:0; background:rgba(36,48,61,0.45);
+    align-items:center; justify-content:center; z-index:10; padding:1em;
+  }
+  .overlay.open{display:flex;}
+  .modal{
+    background:var(--paper-card); border-radius:6px; max-width:460px; width:100%;
+    padding:1.6em 1.7em; box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+    max-height: 85vh; overflow-y:auto;
+  }
+  .modal h2{margin:0 0 0.2em; font-variant:small-caps; font-weight:normal; font-size:1.4em;}
+  .modal p.sub{color:var(--ink-soft); font-size:0.85em; margin:0 0 1.1em;}
+  .cat-row{display:flex; gap:0.5em; align-items:center; margin-bottom:0.5em;}
+  .cat-row input{
+    flex:1; padding:0.4em 0.5em; border:1px solid var(--rule-strong); border-radius:2px;
+    background:var(--paper); color:var(--ink); font-family:inherit; font-size:0.95em;
+  }
+  .icon-btn{
+    background:none; border:1px solid var(--rule); color:var(--ink-soft); cursor:pointer;
+    width:2em; height:2em; border-radius:2px; flex-shrink:0;
+  }
+  .icon-btn:hover{border-color:var(--red); color:var(--red);}
+  .add-cat{display:flex; gap:0.5em; margin-top:1em; border-top:1px solid var(--rule); padding-top:1em;}
+  .add-cat input{
+    flex:1; padding:0.45em 0.5em; border:1px solid var(--rule-strong); border-radius:2px;
+    background:var(--paper); font-family:inherit; font-size:0.95em;
+  }
+  .close-modal{
+    display:block; margin: 1.3em 0 0 auto; background:var(--ink); color:var(--paper-card);
+    border:none; padding:0.5em 1.1em; border-radius:2px; cursor:pointer;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size:0.82em;
+  }
+  .msg{font-size:0.8em; color:var(--red); min-height:1.2em; margin:0.3em 0 0;}
+  .databar{display:flex;flex-wrap:wrap;gap:8px;margin-top:1.4em;}
+  .databar .manage-btn{flex:1 1 9em;min-height:44px;}
+  .manage-btn[hidden]{display:none;}
+  .saved{min-height:1.4em;text-align:center;font-size:0.8em;color:var(--green);}
+  .landing{background:var(--paper-card);border:1px solid var(--rule-strong);border-radius:6px;padding:1em;margin-bottom:1.2em;}
+  .landing h2{margin:0 0 .3em;font-weight:normal;}
+  .landing .manage-btn{width:100%;min-height:44px;margin-top:8px;}
+  .landing[hidden]{display:none;}
+  @media (hover:none){.del-btn,.edit-btn{visibility:visible;}}
+  @media (max-width:640px){
+    body{padding:calc(12px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom));}
+    header{flex-direction:column;align-items:stretch;}
+    h1{text-align:center;}
+    .month-nav{justify-content:center;flex-wrap:wrap;}
+    .month-nav button{width:44px;height:44px;}
+    #jumpMonth{width:100%;min-height:44px;}
+    .folder-status{text-align:center;}
+    input,select,.add-row input,.add-row select,tr.edit-row input,tr.edit-row select,.cat-row input,.add-cat input{font-size:16px!important;min-height:44px;}
+    table,tbody,tfoot,tr,td{display:block;}
+    thead{display:none;}
+    tbody tr.entry-row{display:grid;grid-template-columns:auto auto 1fr auto;gap:2px 10px;background:var(--paper-card);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin-bottom:8px;}
+    tr.entry-row td{border:0;padding:0;width:auto;min-width:0;}
+    tr.entry-row td:nth-child(2){grid-area:1/1/2/4;overflow-wrap:anywhere;font-size:1.05em;}
+    tr.entry-row td.amt{grid-area:1/4;min-width:0;font-weight:bold;}
+    tr.entry-row td.date{grid-area:2/1;}
+    tr.entry-row td.ref{grid-area:2/2;}
+    tr.entry-row td.cat{grid-area:2/3/3/5;text-align:right;}
+    tr.entry-row td.del{grid-area:3/1/4/5;}
+    .row-actions{justify-content:flex-end;gap:10px;}
+    .del-btn,.edit-btn{visibility:visible;min-width:44px;min-height:40px;border:1px solid var(--rule);border-radius:6px;color:var(--ink-soft);}
+    tr.add-row,tr.edit-row{background:var(--paper-card);border:1px solid var(--rule-strong);border-radius:8px;padding:6px;margin-bottom:12px;}
+    .add-row td,tr.edit-row td{border:0;padding:4px;background:none;}
+    .add-btn,.save-btn,.cancel-btn{min-height:46px;font-size:1em;}
+    .edit-actions button{flex:1;}
+    .add-btn::after{content:" Add entry";}
+    tfoot tr{display:flex;justify-content:space-between;border-top:3px double var(--rule-strong);}
+    tfoot td{border:0;}
+    tfoot td:nth-child(2),tfoot td:nth-child(4){display:none;}
+    .bar-label{width:6em;}
+    .icon-btn{width:44px;height:44px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Cash<span>book</span></h1>
+    <div class="month-nav">
+      <button id="prevMonth" aria-label="Previous month">&#8249;</button>
+      <span class="month-label" id="monthLabel"></span>
+      <button id="nextMonth" aria-label="Next month">&#8250;</button>
+      <input type="month" id="jumpMonth" title="Jump to any month" aria-label="Jump to month">
+    </div>
+  </header>
+  <div id="folderStatus" class="folder-status"></div>
+  <div class="landing" id="landing" hidden>
+    <h2>Welcome</h2>
+    <div>Load your saved cashbook to carry on, or start fresh.</div>
+    <button class="manage-btn" id="landingConnect">Connect folder &amp; load</button>
+    <button class="manage-btn" id="landingLoad">Load a saved file</button>
+    <button class="manage-btn" id="landingFresh">Start fresh</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:6.5em;">Date</th>
+        <th>Particulars</th>
+        <th style="width:8em;">Reference</th>
+        <th class="num" style="width:7.5em;">Amount (RM)</th>
+        <th style="width:8em;">Category</th>
+        <th style="width:2em;"></th>
+      </tr>
+    </thead>
+    <tbody id="entryBody">
+    </tbody>
+    <tbody>
+      <tr class="add-row">
+        <td><input type="date" id="newDate" aria-label="Date"></td>
+        <td><input type="text" id="newParticulars" placeholder="What was it for?"></td>
+        <td><input type="text" id="newReference" placeholder="Optional"></td>
+        <td><input type="number" id="newAmount" placeholder="0.00" step="0.01" min="0" inputmode="decimal"></td>
+        <td><select id="newCategory"></select></td>
+        <td><button class="add-btn" id="addEntryBtn" title="Add entry">+</button></td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="2">Total</td>
+        <td></td>
+        <td class="amt" id="monthTotal">0.00</td>
+        <td colspan="2"></td>
+      </tr>
+    </tfoot>
+  </table>
+  <div class="empty" id="emptyMsg" style="display:none;">No entries yet this month — add your first one above.</div>
+
+  <div class="summary">
+    <h2>By Category</h2>
+    <div id="catBars"></div>
+  </div>
+    <div class="databar">
+      <button class="manage-btn" id="connectFolderBtn" title="Pick a folder to auto-save data and exports into">Connect Folder</button>
+      <button class="manage-btn" id="saveDataBtn" title="Download all your data as a backup file">Save Data</button>
+      <button class="manage-btn" id="loadDataBtn" title="Restore data from a backup file">Load Data</button>
+      <input type="file" id="loadDataInput" accept="application/json" style="display:none;">
+      <button class="manage-btn" id="exportBtn">Export to Excel</button>
+      <button class="manage-btn" id="openManage">Manage Categories</button>
+    </div>
+  <div class="saved" id="savedMsg"></div>
+</div>
+
+<div class="overlay" id="manageOverlay">
+  <div class="modal">
+    <h2>Manage Categories</h2>
+    <p class="sub">Rename, remove, or add the columns used to tag your entries.</p>
+    <div id="catList"></div>
+    <div class="add-cat">
+      <input type="text" id="newCatName" placeholder="New category name">
+      <button class="icon-btn" id="addCatBtn" title="Add category">+</button>
+    </div>
+    <p class="msg" id="catMsg"></p>
+    <button class="close-modal" id="closeManage">Done</button>
+  </div>
+</div>
+
+<script>
+const DEFAULT_CATEGORIES = ["CAR MAINT","FOOD","PERSONAL","INTERNET","SPORTS","MISC","GIFT","PROP MAINT"];
+
+let categories = [];
+let currentEntries = [];
+let currentMonthKey = "";
+let editingId = null;
+let dirHandle = null;
+
+function monthKeyToLabel(key){
+  const [y,m] = key.split('-').map(Number);
+  return new Date(y, m-1, 1).toLocaleString('en-US',{month:'long', year:'numeric'});
+}
+function todayMonthKey(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+function shiftMonthKey(key, delta){
+  const [y,m] = key.split('-').map(Number);
+  const d = new Date(y, m-1+delta, 1);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+function fmt(n){
+  return Number(n).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtDate(iso){
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function parseDMY(str){
+  const m = String(str).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(!m) return null;
+  const day = Number(m[1]), month = Number(m[2]), year = Number(m[3]);
+  if(month < 1 || month > 12) return null;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  if(day < 1 || day > daysInMonth) return null;
+  return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+}
+function attachDMYFormatting(input){
+  if(!input || input.dataset.dmyBound) return;
+  input.dataset.dmyBound = '1';
+  input.addEventListener('input', () => {
+    let digits = input.value.replace(/\D/g,'').slice(0,8);
+    let out = digits;
+    if(digits.length > 4) out = digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4);
+    else if(digits.length > 2) out = digits.slice(0,2) + '/' + digits.slice(2);
+    input.value = out;
+  });
+}
+function bindAllDMYInputs(){
+  document.querySelectorAll('.dmy-input').forEach(attachDMYFormatting);
+}
+
+// Fallback in-memory store, used only if the persistent storage API isn't
+// available in this viewing context, so the app still works either way.
+function createMemoryStorage(){
+  const mem = {};
+  return {
+    async get(key){ if(!(key in mem)) throw new Error('missing'); return {key, value: mem[key]}; },
+    async set(key, value){ mem[key] = value; return {key, value}; },
+    async delete(key){ delete mem[key]; return {key, deleted:true}; },
+    async list(prefix){ return {keys: Object.keys(mem).filter(k => !prefix || k.startsWith(prefix))}; }
+  };
+}
+function flashSaved(t){
+  const el = document.getElementById('savedMsg');
+  el.textContent = t;
+  clearTimeout(flashSaved.timer);
+  flashSaved.timer = setTimeout(()=>{ el.textContent=''; }, 1800);
+}
+function createDeviceStorage(){
+  try{ localStorage.setItem('cashbook:test','1'); localStorage.removeItem('cashbook:test'); }
+  catch(e){ return null; }
+  const P = 'cashbook:';
+  return {
+    async get(key){ const v = localStorage.getItem(P+key); if(v===null) throw new Error('missing'); return {key, value:v}; },
+    async set(key, value){
+      try{ localStorage.setItem(P+key, value); }
+      catch(e){ flashSaved('Could not save on this device. Tap Save Data.'); throw e; }
+      if(key.startsWith('entries:')) flashSaved('Saved');
+      return {key, value};
+    },
+    async delete(key){ localStorage.removeItem(P+key); return {key, deleted:true}; },
+    async list(prefix){ return {keys:Object.keys(localStorage).filter(k=>k.startsWith(P+(prefix||''))).map(k=>k.slice(P.length))}; }
+  };
+}
+const deviceStorage = window.storage || createDeviceStorage();
+const storage = deviceStorage || createMemoryStorage();
+async function clearEntries(){
+  const res = await storage.list('entries:', false);
+  for(const k of (res.keys||[])) await storage.delete(k, false);
+  currentEntries = [];
+}
+
+async function loadCategories(){
+  try{
+    const res = await storage.get('categories', false);
+    categories = JSON.parse(res.value);
+    if(!Array.isArray(categories) || categories.length === 0){
+      throw new Error('empty');
+    }
+  }catch(e){
+    categories = DEFAULT_CATEGORIES.slice();
+    try{ await storage.set('categories', JSON.stringify(categories), false); }catch(e2){ /* still usable in-session */ }
+  }
+}
+async function saveCategories(){
+  try{ await storage.set('categories', JSON.stringify(categories), false); }catch(e){ /* keep going in-session */ }
+  writeFolderDataFile();
+}
+async function loadEntries(monthKey){
+  try{
+    const res = await storage.get('entries:'+monthKey, false);
+    const parsed = JSON.parse(res.value);
+    return Array.isArray(parsed) ? parsed : [];
+  }catch(e){
+    return [];
+  }
+}
+async function saveEntries(monthKey, entries){
+  try{ await storage.set('entries:'+monthKey, JSON.stringify(entries), false); }catch(e){ /* keep going in-session */ }
+  writeFolderDataFile();
+}
+
+function populateCategorySelect(){
+  const sel = document.getElementById('newCategory');
+  sel.innerHTML = categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function categoryOptions(selected){
+  return categories.map(c => `<option value="${escapeHtml(c)}" ${c===selected?'selected':''}>${escapeHtml(c)}</option>`).join('');
+}
+
+function renderEntries(){
+  const body = document.getElementById('entryBody');
+  const empty = document.getElementById('emptyMsg');
+  const sorted = currentEntries.slice().sort((a,b)=> a.date.localeCompare(b.date));
+  if(sorted.length === 0){
+    body.innerHTML = '';
+    empty.style.display = 'block';
+  }else{
+    empty.style.display = 'none';
+    body.innerHTML = sorted.map(e => {
+      if(e.id === editingId){
+        return `
+        <tr class="edit-row" data-id="${e.id}">
+          <td><input type="date" class="edit-date" aria-label="Date" value="${e.date}"></td>
+          <td><input type="text" class="edit-particulars" value="${escapeHtml(e.particulars)}"></td>
+          <td><input type="text" class="edit-reference" value="${e.reference ? escapeHtml(e.reference) : ''}" placeholder="Optional"></td>
+          <td><input type="number" class="edit-amount" value="${e.amount}" step="0.01" min="0"></td>
+          <td><select class="edit-category">${categoryOptions(e.category)}</select></td>
+          <td>
+            <div class="edit-actions">
+              <button class="save-btn" data-id="${e.id}" title="Save">Save</button>
+              <button class="cancel-btn" data-id="${e.id}" title="Cancel">Cancel</button>
+            </div>
+          </td>
+        </tr>`;
+      }
+      return `
+      <tr class="entry-row" data-id="${e.id}">
+        <td class="date">${fmtDate(e.date)}</td>
+        <td>${escapeHtml(e.particulars)}</td>
+        <td class="ref">${e.reference ? escapeHtml(e.reference) : '&mdash;'}</td>
+        <td class="amt">${fmt(e.amount)}</td>
+        <td class="cat">${escapeHtml(e.category)}</td>
+        <td class="del">
+          <div class="row-actions">
+            <button class="edit-btn" data-id="${e.id}" title="Edit">&#9998;</button>
+            <button class="del-btn" data-id="${e.id}" title="Delete">&times;</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+  const total = currentEntries.reduce((s,e)=> s + Number(e.amount), 0);
+  document.getElementById('monthTotal').textContent = fmt(total);
+
+  const byCat = {};
+  categories.forEach(c => byCat[c] = 0);
+  currentEntries.forEach(e => { byCat[e.category] = (byCat[e.category]||0) + Number(e.amount); });
+  const max = Math.max(1, ...Object.values(byCat));
+  const barsHtml = categories.map(c => {
+    const amt = byCat[c] || 0;
+    const pct = Math.round((amt/max)*100);
+    return `
+      <div class="bar-row">
+        <div class="bar-label">${escapeHtml(c)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="bar-amt">${fmt(amt)}</div>
+      </div>`;
+  }).join('');
+  document.getElementById('catBars').innerHTML = barsHtml;
+  bindAllDMYInputs();
+
+  document.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id');
+      if(!confirm('Delete this entry?')) return;
+      currentEntries = currentEntries.filter(e => e.id !== id);
+      await saveEntries(currentMonthKey, currentEntries);
+      renderEntries();
+    });
+  });
+
+  document.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      editingId = btn.getAttribute('data-id');
+      renderEntries();
+    });
+  });
+
+  document.querySelectorAll('.cancel-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      editingId = null;
+      renderEntries();
+    });
+  });
+
+  document.querySelectorAll('.save-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id');
+      const row = btn.closest('tr');
+      const date = row.querySelector('.edit-date').value;
+      const particulars = row.querySelector('.edit-particulars').value.trim();
+      const reference = row.querySelector('.edit-reference').value.trim();
+      const amount = parseFloat(row.querySelector('.edit-amount').value);
+      const category = row.querySelector('.edit-category').value;
+
+      if(!date){
+        alert('Please pick a date.');
+        return;
+      }
+      if(!particulars || isNaN(amount) || amount <= 0){
+        alert('Please fill in particulars and a valid amount.');
+        return;
+      }
+
+      const idx = currentEntries.findIndex(e => e.id === id);
+      if(idx === -1){ editingId = null; renderEntries(); return; }
+
+      const updated = { id, date, particulars, reference, amount, category };
+      const newMonthKey = date.slice(0,7);
+
+      if(newMonthKey === currentMonthKey){
+        currentEntries[idx] = updated;
+        await saveEntries(currentMonthKey, currentEntries);
+        editingId = null;
+        renderEntries();
+      }else{
+        currentEntries.splice(idx, 1);
+        await saveEntries(currentMonthKey, currentEntries);
+        const targetEntries = await loadEntries(newMonthKey);
+        targetEntries.push(updated);
+        await saveEntries(newMonthKey, targetEntries);
+        editingId = null;
+        renderEntries();
+      }
+    });
+  });
+}
+
+async function goToMonth(key){
+  currentMonthKey = key;
+  editingId = null;
+  document.getElementById('monthLabel').textContent = monthKeyToLabel(key);
+  const jumpEl = document.getElementById('jumpMonth');
+  if(jumpEl) jumpEl.value = key;
+  currentEntries = await loadEntries(key);
+  renderEntries();
+}
+
+async function addEntry(){
+  const dateEl = document.getElementById('newDate');
+  const partEl = document.getElementById('newParticulars');
+  const refEl = document.getElementById('newReference');
+  const amtEl = document.getElementById('newAmount');
+  const catEl = document.getElementById('newCategory');
+
+  const date = dateEl.value;
+  const particulars = partEl.value.trim();
+  const reference = refEl.value.trim();
+  const amount = parseFloat(amtEl.value);
+  const category = catEl.value;
+
+  if(!date){
+    alert('Please pick a date.');
+    return;
+  }
+  if(!particulars || isNaN(amount) || amount <= 0){
+    alert('Please fill in particulars and a valid amount.');
+    return;
+  }
+
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2,8), date, particulars, reference, amount, category };
+  const entryMonthKey = date.slice(0,7);
+
+  if(entryMonthKey === currentMonthKey){
+    currentEntries.push(entry);
+    await saveEntries(currentMonthKey, currentEntries);
+  }else{
+    const otherEntries = await loadEntries(entryMonthKey);
+    otherEntries.push(entry);
+    await saveEntries(entryMonthKey, otherEntries);
+  }
+
+  document.getElementById('landing').hidden = true;
+  partEl.value = '';
+  refEl.value = '';
+  amtEl.value = '';
+  dateEl.value = date;
+
+  if(entryMonthKey === currentMonthKey){
+    renderEntries();
+  }else{
+    await goToMonth(entryMonthKey);
+  }
+}
+
+function renderCatList(){
+  const list = document.getElementById('catList');
+  list.innerHTML = categories.map((c,i) => `
+    <div class="cat-row" data-idx="${i}">
+      <input type="text" value="${escapeHtml(c)}" data-idx="${i}">
+      <button class="icon-btn" data-idx="${i}" title="Delete category">&times;</button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('change', async () => {
+      const idx = Number(inp.getAttribute('data-idx'));
+      const oldName = categories[idx];
+      const newName = inp.value.trim();
+      const msg = document.getElementById('catMsg');
+      if(!newName){ inp.value = oldName; return; }
+      if(newName !== oldName && categories.includes(newName)){
+        msg.textContent = 'A category with that name already exists.';
+        inp.value = oldName;
+        return;
+      }
+      msg.textContent = '';
+      categories[idx] = newName;
+      await saveCategories();
+      await renameCategoryEverywhere(oldName, newName);
+      populateCategorySelect();
+      renderEntries();
+    });
+  });
+
+  list.querySelectorAll('.icon-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const idx = Number(btn.getAttribute('data-idx'));
+      const name = categories[idx];
+      const msg = document.getElementById('catMsg');
+      if(categories.length <= 1){
+        msg.textContent = 'You need at least one category.';
+        return;
+      }
+      const fallback = categories.find((c,i) => i !== idx) || 'MISC';
+      const ok = confirm(`Delete "${name}"? Existing entries tagged with it will move to "${fallback}".`);
+      if(!ok) return;
+      categories.splice(idx,1);
+      await saveCategories();
+      await renameCategoryEverywhere(name, fallback);
+      populateCategorySelect();
+      renderCatList();
+      renderEntries();
+    });
+  });
+}
+
+async function renameCategoryEverywhere(oldName, newName){
+  if(oldName === newName) return;
+  let keys;
+  try{
+    const res = await storage.list('entries:', false);
+    keys = res.keys || [];
+  }catch(e){ keys = []; }
+
+  for(const key of keys){
+    const monthKey = key.replace('entries:','');
+    const entries = await loadEntries(monthKey);
+    let changed = false;
+    entries.forEach(e => { if(e.category === oldName){ e.category = newName; changed = true; } });
+    if(changed){
+      await saveEntries(monthKey, entries);
+      if(monthKey === currentMonthKey){
+        currentEntries = entries;
+      }
+    }
+  }
+}
+
+document.getElementById('prevMonth').addEventListener('click', () => goToMonth(shiftMonthKey(currentMonthKey, -1)));
+document.getElementById('nextMonth').addEventListener('click', () => goToMonth(shiftMonthKey(currentMonthKey, 1)));
+document.getElementById('jumpMonth').addEventListener('change', (e) => {
+  if(e.target.value) goToMonth(e.target.value);
+});
+document.getElementById('addEntryBtn').addEventListener('click', addEntry);
+document.getElementById('newParticulars').addEventListener('keydown', e => { if(e.key==='Enter') addEntry(); });
+document.getElementById('newAmount').addEventListener('keydown', e => { if(e.key==='Enter') addEntry(); });
+
+document.getElementById('openManage').addEventListener('click', () => {
+  renderCatList();
+  document.getElementById('catMsg').textContent = '';
+  document.getElementById('manageOverlay').classList.add('open');
+});
+document.getElementById('closeManage').addEventListener('click', () => {
+  document.getElementById('manageOverlay').classList.remove('open');
+});
+document.getElementById('addCatBtn').addEventListener('click', async () => {
+  const inp = document.getElementById('newCatName');
+  const name = inp.value.trim();
+  const msg = document.getElementById('catMsg');
+  if(!name){ return; }
+  if(categories.includes(name)){
+    msg.textContent = 'A category with that name already exists.';
+    return;
+  }
+  categories.push(name);
+  await saveCategories();
+  populateCategorySelect();
+  inp.value = '';
+  msg.textContent = '';
+  renderCatList();
+  renderEntries();
+});
+
+function buildMonthSheet(wb, monthKey, entries){
+  const [y,m] = monthKey.split('-').map(Number);
+  const monthDate = new Date(y, m-1, 1);
+  const monAbbr = monthDate.toLocaleString('en-US',{month:'short'});
+  const sheetName = `${y} ${monAbbr} Expenses`;
+  const ws = wb.addWorksheet(sheetName);
+
+  const usedCats = new Set(entries.map(e => e.category));
+  const cats = categories.filter(c => usedCats.has(c));
+  const hasReference = entries.some(e => e.reference);
+
+  // Build the column list dynamically, dropping any column with no data at all.
+  const cols = ['Date', 'Particulars'];
+  if(hasReference) cols.push('Reference');
+  cols.push('AMOUNT', ...cats);
+  const refCol = hasReference ? 3 : null;
+  const amtCol = hasReference ? 4 : 3;
+  const firstCatCol = amtCol + 1;
+  const numCols = cols.length;
+
+  const thin = {style:'thin'};
+  const borderAll = {top:thin,left:thin,bottom:thin,right:thin};
+
+  ws.getColumn(1).width = 12;
+  ws.getColumn(2).width = 43;
+  if(hasReference) ws.getColumn(refCol).width = 18;
+  ws.getColumn(amtCol).width = 11;
+  for(let i=0;i<cats.length;i++){ ws.getColumn(firstCatCol+i).width = 12; }
+
+  const c1 = ws.getCell(1,2);
+  c1.value = sheetName;
+  c1.font = {bold:true, name:'Arial'};
+  c1.alignment = {horizontal:'right'};
+  c1.border = borderAll;
+
+  cols.forEach((h, i) => {
+    const cell = ws.getCell(2, i+1);
+    cell.value = h;
+    cell.font = {bold:true, name:'Arial'};
+    cell.border = borderAll;
+    if(i === 0 || i+1 >= amtCol) cell.alignment = {horizontal:'center'};
+  });
+
+  const sorted = entries.slice().sort((a,b)=> a.date.localeCompare(b.date));
+  let r = 3;
+  const firstDataRow = 3;
+  sorted.forEach(e => {
+    const [ey, em, ed] = e.date.split('-').map(Number);
+    const dCell = ws.getCell(r,1);
+    dCell.value = new Date(ey, em-1, ed);
+    dCell.numFmt = 'dd/mm/yyyy';
+    dCell.alignment = {horizontal:'center'};
+
+    ws.getCell(r,2).value = e.particulars;
+    if(hasReference && e.reference){ ws.getCell(r,refCol).value = e.reference; }
+
+    const amtCell = ws.getCell(r,amtCol);
+    amtCell.value = e.amount;
+    amtCell.numFmt = '#,##0.00';
+    amtCell.alignment = {horizontal:'right'};
+
+    const catIdx = cats.indexOf(e.category);
+    if(catIdx >= 0){
+      const cc = ws.getCell(r, firstCatCol+catIdx);
+      cc.value = e.amount;
+      cc.numFmt = '#,##0.00';
+      cc.alignment = {horizontal:'right'};
+    }
+    for(let col=1; col<=numCols; col++){
+      ws.getCell(r,col).border = { bottom: thin };
+    }
+    r++;
+  });
+  const lastDataRow = r - 1;
+
+  const totalRow = r;
+  const label = ws.getCell(totalRow, 2);
+  label.value = 'TOTAL EXPENDITURE';
+  label.font = {bold:true, name:'Arial'};
+  label.border = {top:{style:'double'}};
+
+  const totalAmtLetter = String.fromCharCode(64+amtCol);
+  const totalAmt = ws.getCell(totalRow, amtCol);
+  totalAmt.value = { formula: `SUM(${totalAmtLetter}${firstDataRow}:${totalAmtLetter}${lastDataRow})` };
+  totalAmt.numFmt = '#,##0.00';
+  totalAmt.font = {bold:true};
+  totalAmt.alignment = {horizontal:'right'};
+  totalAmt.border = {top:{style:'double'}};
+
+  cats.forEach((c,i) => {
+    const col = firstCatCol+i;
+    const letter = String.fromCharCode(64+col);
+    const cell = ws.getCell(totalRow, col);
+    cell.value = { formula: `SUM(${letter}${firstDataRow}:${letter}${lastDataRow})` };
+    cell.numFmt = '#,##0.00';
+    cell.font = {bold:true};
+    cell.alignment = {horizontal:'right'};
+    cell.border = {top:{style:'double'}};
+  });
+}
+
+async function exportToExcel(){
+  const btn = document.getElementById('exportBtn');
+  const original = btn.textContent;
+  btn.textContent = 'Exporting…';
+  btn.disabled = true;
+  try{
+    let keys = [];
+    try{
+      const res = await storage.list('entries:', false);
+      keys = (res && res.keys) || [];
+    }catch(e){ keys = []; }
+
+    const monthKeys = [...new Set(keys.map(k => k.replace('entries:','')))].sort();
+    const monthsWithData = [];
+    for(const mk of monthKeys){
+      const entries = (mk === currentMonthKey) ? currentEntries : await loadEntries(mk);
+      if(entries.length > 0) monthsWithData.push({mk, entries});
+    }
+
+    if(monthsWithData.length === 0){
+      alert('No entries yet — add a few, then export.');
+      return;
+    }
+
+    const wb = new ExcelJS.Workbook();
+    monthsWithData.forEach(({mk, entries}) => buildMonthSheet(wb, mk, entries));
+    const buf = await wb.xlsx.writeBuffer();
+
+    if(dirHandle){
+      try{
+        const fileHandle = await dirHandle.getFileHandle('Cashbook.xlsx', {create:true});
+        const writable = await fileHandle.createWritable();
+        await writable.write(buf);
+        await writable.close();
+        setFolderStatus(`Saved Cashbook.xlsx to "${dirHandle.name}"`);
+        return;
+      }catch(e){
+        // fall through to download if writing to the folder failed
+      }
+    }
+
+    const blob = new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Cashbook.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }catch(e){
+    alert('Export failed: ' + e.message);
+  }finally{
+    btn.textContent = original;
+    btn.disabled = false;
+  }
+}
+
+function setFolderStatus(text){
+  const el = document.getElementById('folderStatus');
+  if(el) el.textContent = text;
+}
+
+async function writeFolderDataFile(){
+  if(!dirHandle) return;
+  try{
+    const payload = await gatherAllData();
+    const fileHandle = await dirHandle.getFileHandle('cashbook-data.json', {create:true});
+    const writable = await fileHandle.createWritable();
+    await writable.write(JSON.stringify(payload, null, 2));
+    await writable.close();
+    setFolderStatus(`Auto-saving to "${dirHandle.name}" \u2713`);
+  }catch(e){
+    setFolderStatus(`Couldn't save to "${dirHandle ? dirHandle.name : 'folder'}" — try Connect Folder again.`);
+  }
+}
+
+async function tryAutoLoadFromFolder(){
+  try{
+    const fileHandle = await dirHandle.getFileHandle('cashbook-data.json');
+    const file = await fileHandle.getFile();
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if(!data || !Array.isArray(data.categories) || typeof data.entries !== 'object') return;
+
+    const hasUnsavedWork = currentEntries.length > 0;
+    if(hasUnsavedWork){
+      const ok = confirm(`"${dirHandle.name}" already has saved Cashbook data. Load it? (This replaces what's currently on screen.)`);
+      if(!ok) return;
+    }
+
+    categories = data.categories.slice();
+    await clearEntries();
+    for(const [monthKey, entries] of Object.entries(data.entries)){
+      await storage.set('entries:'+monthKey, JSON.stringify(Array.isArray(entries) ? entries : []), false);
+    }
+    await storage.set('categories', JSON.stringify(categories), false);
+    populateCategorySelect();
+    editingId = null;
+    await goToMonth(currentMonthKey || todayMonthKey());
+    document.getElementById('landing').hidden = true;
+    setFolderStatus(`Loaded existing data from "${dirHandle.name}"`);
+  }catch(e){
+    // no existing cashbook-data.json in this folder yet — nothing to load
+    setFolderStatus(`Connected to "${dirHandle.name}" — auto-saving here from now on`);
+  }
+}
+
+async function connectFolder(){
+  if(!('showDirectoryPicker' in window)){
+    alert('Your browser doesn\'t support folder access (this needs Chrome or Edge). Use Save Data / Load Data instead.');
+    return;
+  }
+  try{
+    dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    document.getElementById('connectFolderBtn').textContent = 'Folder Connected';
+    document.getElementById('connectFolderBtn').classList.add('connected');
+    await tryAutoLoadFromFolder();
+    await writeFolderDataFile();
+  }catch(e){
+    if(e.name !== 'AbortError'){
+      alert('Could not connect to that folder: ' + e.message);
+    }
+  }
+}
+document.getElementById('connectFolderBtn').addEventListener('click', connectFolder);
+
+async function gatherAllData(){
+  let keys = [];
+  try{
+    const res = await storage.list('entries:', false);
+    keys = (res && res.keys) || [];
+  }catch(e){ keys = []; }
+  const monthKeys = [...new Set(keys.map(k => k.replace('entries:','')))].sort();
+
+  const entriesByMonth = {};
+  for(const mk of monthKeys){
+    const entries = (mk === currentMonthKey) ? currentEntries : await loadEntries(mk);
+    if(entries.length > 0) entriesByMonth[mk] = entries;
+  }
+  if(currentEntries.length > 0 && !(currentMonthKey in entriesByMonth)){
+    entriesByMonth[currentMonthKey] = currentEntries;
+  }
+  return { version: 1, savedAt: new Date().toISOString(), categories, entries: entriesByMonth };
+}
+
+async function saveDataToFile(){
+  const btn = document.getElementById('saveDataBtn');
+  const original = btn.textContent;
+  btn.textContent = 'Saving…';
+  btn.disabled = true;
+  try{
+    if(dirHandle){
+      await writeFolderDataFile();
+      return;
+    }
+    const payload = await gatherAllData();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url;
+    a.download = `cashbook-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }catch(e){
+    alert('Could not save data: ' + e.message);
+  }finally{
+    btn.textContent = original;
+    btn.disabled = false;
+  }
+}
+
+async function loadDataFromFile(file){
+  try{
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if(!data || !Array.isArray(data.categories) || typeof data.entries !== 'object'){
+      alert('That file doesn\'t look like a Cashbook backup.');
+      return;
+    }
+    const ok = confirm('This will replace all data currently in the app with the contents of this backup. Continue?');
+    if(!ok) return;
+
+    categories = data.categories.slice();
+    await clearEntries();
+    await saveCategories();
+
+    for(const [monthKey, entries] of Object.entries(data.entries)){
+      await saveEntries(monthKey, Array.isArray(entries) ? entries : []);
+    }
+
+    populateCategorySelect();
+    editingId = null;
+    await goToMonth(currentMonthKey || todayMonthKey());
+    document.getElementById('landing').hidden = true;
+    alert('Backup restored.');
+  }catch(e){
+    alert('Could not read that file: ' + e.message);
+  }
+}
+
+document.getElementById('saveDataBtn').addEventListener('click', saveDataToFile);
+document.getElementById('loadDataBtn').addEventListener('click', () => {
+  if(dirHandle){
+    tryAutoLoadFromFolder();
+  }else{
+    document.getElementById('loadDataInput').click();
+  }
+});
+document.getElementById('loadDataInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(file) loadDataFromFile(file);
+  e.target.value = '';
+});
+
+document.getElementById('exportBtn').addEventListener('click', exportToExcel);
+
+document.getElementById('landingConnect').addEventListener('click', connectFolder);
+document.getElementById('landingLoad').addEventListener('click', () => document.getElementById('loadDataInput').click());
+document.getElementById('landingFresh').addEventListener('click', () => { document.getElementById('landing').hidden = true; });
+
+(async function init(){
+  try{
+    await loadCategories();
+  }catch(e){
+    categories = DEFAULT_CATEGORIES.slice();
+  }
+  populateCategorySelect();
+  document.getElementById('newDate').value = new Date().toLocaleDateString('en-CA');
+  bindAllDMYInputs();
+  try{
+    await goToMonth(todayMonthKey());
+  }catch(e){
+    currentMonthKey = todayMonthKey();
+    document.getElementById('monthLabel').textContent = monthKeyToLabel(currentMonthKey);
+    document.getElementById('jumpMonth').value = currentMonthKey;
+    currentEntries = [];
+    renderEntries();
+  }
+  const saved = await storage.list('entries:', false);
+  document.getElementById('landing').hidden = saved.keys.length > 0;
+  if(!('showDirectoryPicker' in window)) document.getElementById('landingConnect').hidden = true;
+  if('showDirectoryPicker' in window){
+    setFolderStatus(deviceStorage ? 'Entries save on this device. Connect a folder to keep a file copy too.' : 'This browser cannot keep entries. Connect a folder or tap Save Data.');
+  }else{
+    setFolderStatus(deviceStorage ? 'Entries save on this device. Tap Save Data now and then for a backup file.' : 'This browser cannot keep entries. Tap Save Data before closing.');
+    document.getElementById('connectFolderBtn').hidden = true;
+  }
+})();
+</script>
+</body>
+</html>
